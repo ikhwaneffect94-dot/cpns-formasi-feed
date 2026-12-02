@@ -49,9 +49,9 @@ def pick(flat: dict, *aliases: str) -> str:
                 if vals: return " | ".join(dict.fromkeys(vals))
     return ""
 
-def number(value: str) -> int:
+def number(value: str) -> int | None:
     digits = re.sub(r"[^0-9]", "", str(value or ""))
-    return int(digits) if digits else 0
+    return int(digits) if digits else None
 
 def find_rows(root: Any, depth: int = 0):
     if depth > 5: return None
@@ -76,7 +76,20 @@ def normalize_row(row: dict) -> dict:
     pendidikan = pick(flat, "pendidikan_nm", "kualifikasi_pendidikan", "persyaratan_pendidikan", "pendidikan", "nama_pendidikan", "jenjang_pendidikan")
     prodi = pick(flat, "prodi_nm", "program_studi_nm", "program_studi", "nama_prodi", "jurusan_nm", "jurusan", "prodi", "namaKualifikasiPendidikan")
     kuota = number(pick(flat, "jumlah_formasi", "jumlah_kebutuhan", "kuota", "jumlah_formasi_total", "lowongan"))
-    ident = pick(flat, "formasi_id", "id_formasi", "lowongan_id", "uuid", "id")
+    # Prefer the row's own identifier. Recursive flattening can collect unrelated
+    # nested IDs (for example organization and location IDs) into one value.
+    ident = ""
+    for alias in ("formasi_id", "id_formasi", "lowongan_id", "uuid", "id"):
+        for key, value in row.items():
+            if norm_key(key) == norm_key(alias):
+                vals = scalar_values(value)
+                if vals:
+                    ident = vals[0]
+                    break
+        if ident:
+            break
+    if not ident:
+        ident = pick(flat, "formasi_id", "id_formasi", "lowongan_id", "uuid", "id")
     jenis = pick(flat, "jp_nama", "jenis_pengadaan", "jenis_pengadaan_nm", "pengadaan_nm", "jenis")
     jenis_formasi = pick(flat, "jenis_formasi", "formasi_nm", "jalur_formasi", "formasi_nama")
     gaji_min = number(pick(flat, "gaji_min", "gaji_minimal", "rentang_gaji_min"))
@@ -114,6 +127,41 @@ def set_status(ok: bool, **extra):
         state["sha256"]=hashlib.sha256(payload).hexdigest()
     write_json_atomic(STATUS,state)
 
+def collect_source_fields(rows: list[dict], limit: int = 250) -> list[str]:
+    """Collect a bounded sample of upstream field names for schema diagnostics."""
+    found = set()
+
+    def visit(value: Any, depth: int = 0):
+        if depth > 8 or len(found) >= limit:
+            return
+        if isinstance(value, dict):
+            for key, item in value.items():
+                found.add(str(key))
+                if len(found) >= limit:
+                    return
+                if isinstance(item, (dict, list)):
+                    visit(item, depth + 1)
+        elif isinstance(value, list):
+            for item in value[:100]:
+                if isinstance(item, (dict, list)):
+                    visit(item, depth + 1)
+
+    for row in rows[:100]:
+        visit(row)
+        if len(found) >= limit:
+            break
+    return sorted(found)[:limit]
+
+
+def field_coverage(records: list[dict]) -> dict:
+    """Count fields actually populated; zero is a value, None means unavailable."""
+    keys = ("prodi", "kuota", "gaji_min", "gaji_max", "syarat", "jumlah_pelamar", "url")
+    return {
+        key: sum(1 for row in records if row.get(key) is not None and row.get(key) != "")
+        for key in keys
+    }
+
+
 def main():
     req=urllib.request.Request(URL,headers={"User-Agent":"CPNS-Formasi-Feed/1.1 (+public data catalogue)","Accept":"application/json","Accept-Encoding":"gzip"})
     try:
@@ -135,8 +183,19 @@ def main():
         stamp=datetime.datetime.now(datetime.timezone.utc).isoformat()
         payload={"source":"BKN/SSCASN public feed","fetched_at":stamp,"updated_at":stamp,"records_count":len(records),"records":records}
         write_json_atomic(OUT,payload)
-        set_status(True,message="Sinkronisasi berhasil",source_url=URL)
-        print(f"OK: {len(records)} records; {OUT.stat().st_size} bytes")
+        coverage = field_coverage(records)
+        quality = {
+            "source_fields": collect_source_fields(rows),
+            "normalized_field_coverage": coverage,
+            "total_quota": sum(row["kuota"] for row in records if row["kuota"] is not None)
+                if coverage["kuota"] else None,
+        }
+        if not coverage["kuota"]:
+            quality["warnings"] = [
+                "Kolom kuota belum ditemukan di payload sumber; nilai disimpan null, bukan 0."
+            ]
+        set_status(True,message="Sinkronisasi berhasil",source_url=URL,data_quality=quality)
+        print(f"OK: {len(records)} records; {OUT.stat().st_size} bytes; quota coverage {coverage['kuota']}/{len(records)}")
     except Exception as e:
         set_status(False,message=str(e),source_url=URL,snapshot_preserved=OUT.exists())
         print(f"ERROR: {e}",file=sys.stderr)
