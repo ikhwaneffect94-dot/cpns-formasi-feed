@@ -132,7 +132,8 @@ def main():
             key=norm_key(row["id"] or "|".join((row["instansi"],row["jabatan"],row["lokasi"],row["pendidikan"],row["prodi"])))
             if key and key not in seen: seen.add(key); records.append(row)
         if len(records)<5: raise ValueError("Data terbaca tetapi kolom instansi/jabatan/pendidikan tidak dikenali")
-        payload={"source":"BKN/SSCASN public feed","fetched_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"records_count":len(records),"records":records}
+        stamp=datetime.datetime.now(datetime.timezone.utc).isoformat()
+        payload={"source":"BKN/SSCASN public feed","fetched_at":stamp,"updated_at":stamp,"records_count":len(records),"records":records}
         write_json_atomic(OUT,payload)
         set_status(True,message="Sinkronisasi berhasil",source_url=URL)
         print(f"OK: {len(records)} records; {OUT.stat().st_size} bytes")
