@@ -25,7 +25,7 @@ class NormalizeTests(unittest.TestCase):
         self.assertEqual(row["lokasi"], "Banjarmasin")
         self.assertEqual(row["pendidikan"], "S-1")
         self.assertEqual(row["prodi"], "Teknik Informatika")
-        self.assertEqual(row["kuota"], 3)
+        self.assertEqual(row["kuota"], 12)
         self.assertEqual(row["jenis"], "CPNS")
         self.assertEqual(row["kuota"], 12)
         self.assertEqual(row["gaji_min"], 5000000)
