@@ -1,6 +1,11 @@
 name: Sync BKN Formasi Feed
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/**'
   schedule:
     - cron: "17 */4 * * *"
   workflow_dispatch:
