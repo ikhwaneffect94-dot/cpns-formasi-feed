@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/**'
+      - 'tests/**'
       - '.github/workflows/**'
   schedule:
     - cron: "17 */4 * * *"
