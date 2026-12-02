@@ -14,6 +14,10 @@ class NormalizeTests(unittest.TestCase):
             "lokasiFormasi": "Banjarmasin",
             "jumlahFormasi": 3,
             "jenisPengadaan": "CPNS",
+            "jumlah": 12,
+            "penghasilan_min": "Rp 5.000.000",
+            "penghasilan_max": "Rp 8.000.000",
+            "persyaratan": "Wajib melampirkan sertifikat",
         })
         self.assertEqual(row["id"], "row-001")
         self.assertEqual(row["instansi"], "Instansi A")
@@ -23,6 +27,10 @@ class NormalizeTests(unittest.TestCase):
         self.assertEqual(row["prodi"], "Teknik Informatika")
         self.assertEqual(row["kuota"], 3)
         self.assertEqual(row["jenis"], "CPNS")
+        self.assertEqual(row["kuota"], 12)
+        self.assertEqual(row["gaji_min"], 5000000)
+        self.assertEqual(row["gaji_max"], 8000000)
+        self.assertEqual(row["syarat"], "Wajib melampirkan sertifikat")
 
     def test_missing_numeric_fields_are_unknown_not_zero(self):
         row = normalize_row({

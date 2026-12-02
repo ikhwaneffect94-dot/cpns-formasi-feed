@@ -75,7 +75,7 @@ def normalize_row(row: dict) -> dict:
     lokasi = pick(flat, "lokasi_nm", "lokasi_formasi", "lokasi_penempatan", "nama_lokasi", "lokasi")
     pendidikan = pick(flat, "pendidikan_nm", "kualifikasi_pendidikan", "persyaratan_pendidikan", "pendidikan", "nama_pendidikan", "jenjang_pendidikan")
     prodi = pick(flat, "prodi_nm", "program_studi_nm", "program_studi", "nama_prodi", "jurusan_nm", "jurusan", "prodi", "namaKualifikasiPendidikan")
-    kuota = number(pick(flat, "jumlah_formasi", "jumlah_kebutuhan", "kuota", "jumlah_formasi_total", "lowongan"))
+    kuota = number(pick(flat, "jumlah", "jumlah_formasi", "jumlah_kebutuhan", "kuota", "jumlah_formasi_total", "lowongan"))
     # Prefer the row's own identifier. Recursive flattening can collect unrelated
     # nested IDs (for example organization and location IDs) into one value.
     ident = ""
@@ -92,9 +92,9 @@ def normalize_row(row: dict) -> dict:
         ident = pick(flat, "formasi_id", "id_formasi", "lowongan_id", "uuid", "id")
     jenis = pick(flat, "jp_nama", "jenis_pengadaan", "jenis_pengadaan_nm", "pengadaan_nm", "jenis")
     jenis_formasi = pick(flat, "jenis_formasi", "formasi_nm", "jalur_formasi", "formasi_nama")
-    gaji_min = number(pick(flat, "gaji_min", "gaji_minimal", "rentang_gaji_min"))
-    gaji_max = number(pick(flat, "gaji_max", "gaji_maksimal", "rentang_gaji_max"))
-    syarat = pick(flat, "persyaratan_khusus", "syarat_khusus", "persyaratan", "keterangan", "syarat")
+    gaji_min = number(pick(flat, "penghasilan_min", "gaji_min", "gaji_minimal", "rentang_gaji_min"))
+    gaji_max = number(pick(flat, "penghasilan_max", "gaji_max", "gaji_maksimal", "rentang_gaji_max"))
+    syarat = pick(flat, "persyaratan", "persyaratan_khusus", "syarat_khusus", "keterangan", "syarat")
     pelamar_txt = pick(flat, "jumlah_ms", "jumlah_pelamar", "jumlah_pelamar_ms", "pelamar_ms", "jumlah_peserta")
     pelamar = number(pelamar_txt) if pelamar_txt else None
     url = pick(flat, "url_detail", "detail_url", "link_formasi")
