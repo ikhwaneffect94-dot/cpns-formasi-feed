@@ -1,68 +1,96 @@
 #!/usr/bin/env python3
-"""Fetch and normalize public BKN/SSCASN formasi data.
-
-The upstream endpoint is a public feed discovered from the BKN recruitment portal.
-It is not a documented API with a stability/SLA guarantee; failures preserve the
-last committed snapshot.
-"""
+"""Fetch and normalize public BKN/SSCASN formasi data into a compact snapshot."""
 from __future__ import annotations
-import json, os, sys, tempfile, urllib.request, urllib.error, gzip, hashlib, datetime
+import json, os, re, sys, tempfile, datetime, hashlib, urllib.request, gzip
 from pathlib import Path
 from typing import Any
 
-URL = os.environ.get(
-    "BKN_FORMASI_URL",
-    "https://api-rekrutmen.bkn.go.id/portal/api/spf/01a1f6d0-b9de-7098-8ffc-ea929f5ad285",
-)
+URL = os.environ.get("BKN_FORMASI_URL", "https://api-rekrutmen.bkn.go.id/portal/api/spf/01a1f6d0-b9de-7098-8ffc-ea929f5ad285")
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 OUT = DATA / "formasi.json"
 STATUS = DATA / "status.json"
 MAX_BYTES = int(os.environ.get("MAX_FEED_BYTES", "120000000"))
 
-def pick(d: dict, *keys: str, default=""):
-    for k in keys:
-        v = d.get(k)
-        if v is not None and v != "":
-            return v
-    return default
+def norm_key(value: Any) -> str:
+    return re.sub(r"[^a-z0-9]+", "", str(value).lower())
 
-def normalize(raw: Any) -> dict:
-    if isinstance(raw, list):
-        rows = raw
-    elif isinstance(raw, dict):
-        rows = pick(raw, "data", "result", "results", "items", default=[])
-        if isinstance(rows, dict):
-            rows = pick(rows, "data", "items", "results", default=[])
-    else:
-        rows = []
-    if not isinstance(rows, list):
-        raise ValueError("Struktur sumber tidak memuat array data yang dikenali")
-    out = []
-    for x in rows:
-        if not isinstance(x, dict):
-            continue
-        # Preserve upstream fields for traceability while normalizing common
-        # fields consumed by the PHP formasi finder.
-        row = {
-            "id": str(pick(x, "id", "kode", "formasi_id", "id_formasi")),
-            "instansi": str(pick(x, "namaInstansi", "nama_instansi", "instansi", "unorNama", "nama_unor")),
-            "jabatan": str(pick(x, "namaJabatan", "nama_jabatan", "jabatan", "jabatanNama")),
-            "pendidikan": str(pick(x, "namaPendidikan", "pendidikan", "jenjangPendidikan", "jenjang_pendidikan")),
-            "prodi": str(pick(x, "namaKualifikasiPendidikan", "program_studi", "prodi", "kualifikasiPendidikan", "jurusan")),
-            "lokasi": str(pick(x, "lokasiFormasi", "lokasi", "namaLokasi", "penempatan", "unorNama")),
-            "jenis_formasi": str(pick(x, "jenisFormasi", "jenis_formasi", "formasi")),
-            "jumlah_formasi": pick(x, "jumlahFormasi", "jumlah_formasi", "kuota", "alokasi", default=0),
-            "gaji_min": pick(x, "gajiMinimal", "gaji_min", "gajiMin", default=""),
-            "gaji_max": pick(x, "gajiMaksimal", "gaji_max", "gajiMax", default=""),
-            "persyaratan": str(pick(x, "persyaratan", "syarat", "keterangan", "deskripsi")),
-            "raw": x,
-        }
-        if row["instansi"] or row["jabatan"] or row["prodi"]:
-            out.append(row)
-    if not out:
-        raise ValueError("Feed terbaca tetapi tidak ada baris yang cocok dengan skema formasi")
-    return {"source":"BKN/SSCASN public feed","fetched_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"count":len(out),"records":out}
+def scalar_values(value: Any):
+    if value is None: return []
+    if isinstance(value, (str, int, float, bool)):
+        s = str(value).strip()
+        return [s] if s else []
+    if isinstance(value, list):
+        out = []
+        for item in value: out.extend(scalar_values(item))
+        return out
+    return []
+
+def flatten(value: Any, out: dict):
+    if not isinstance(value, dict): return
+    for key, item in value.items():
+        k = norm_key(key)
+        vals = scalar_values(item)
+        if vals: out.setdefault(k, []).extend(vals)
+        if isinstance(item, dict): flatten(item, out)
+        elif isinstance(item, list):
+            for child in item:
+                if isinstance(child, dict): flatten(child, out)
+
+def pick(flat: dict, *aliases: str) -> str:
+    for alias in aliases:
+        vals = [str(v).strip() for v in flat.get(norm_key(alias), []) if str(v).strip()]
+        if vals: return " | ".join(dict.fromkeys(vals))
+    for key, vals0 in flat.items():
+        for alias in aliases:
+            needle = norm_key(alias)
+            if len(needle) > 4 and needle in key:
+                vals = [str(v).strip() for v in vals0 if str(v).strip()]
+                if vals: return " | ".join(dict.fromkeys(vals))
+    return ""
+
+def number(value: str) -> int:
+    digits = re.sub(r"[^0-9]", "", str(value or ""))
+    return int(digits) if digits else 0
+
+def find_rows(root: Any, depth: int = 0):
+    if depth > 5: return None
+    if isinstance(root, list):
+        if root and isinstance(root[0], dict): return root
+        for item in root:
+            found = find_rows(item, depth + 1)
+            if found is not None: return found
+    elif isinstance(root, dict):
+        for key in ("data", "result", "results", "items"):
+            if key in root:
+                found = find_rows(root[key], depth + 1)
+                if found is not None: return found
+    return None
+
+def normalize_row(row: dict) -> dict:
+    flat = {}
+    flatten(row, flat)
+    instansi = pick(flat, "ins_nm", "nama_instansi", "instansi_nm", "instansi", "namaInstansi")
+    jabatan = pick(flat, "jabatan_nm", "nama_jabatan", "jabatan", "formasi_jabatan", "namaJabatan")
+    lokasi = pick(flat, "lokasi_nm", "lokasi_formasi", "lokasi_penempatan", "nama_lokasi", "lokasi")
+    pendidikan = pick(flat, "pendidikan_nm", "kualifikasi_pendidikan", "persyaratan_pendidikan", "pendidikan", "nama_pendidikan", "jenjang_pendidikan")
+    prodi = pick(flat, "prodi_nm", "program_studi_nm", "program_studi", "nama_prodi", "jurusan_nm", "jurusan", "prodi", "namaKualifikasiPendidikan")
+    kuota = number(pick(flat, "jumlah_formasi", "jumlah_kebutuhan", "kuota", "jumlah_formasi_total", "lowongan"))
+    ident = pick(flat, "formasi_id", "id_formasi", "lowongan_id", "uuid", "id")
+    jenis = pick(flat, "jp_nama", "jenis_pengadaan", "jenis_pengadaan_nm", "pengadaan_nm", "jenis")
+    jenis_formasi = pick(flat, "jenis_formasi", "formasi_nm", "jalur_formasi", "formasi_nama")
+    gaji_min = number(pick(flat, "gaji_min", "gaji_minimal", "rentang_gaji_min"))
+    gaji_max = number(pick(flat, "gaji_max", "gaji_maksimal", "rentang_gaji_max"))
+    syarat = pick(flat, "persyaratan_khusus", "syarat_khusus", "persyaratan", "keterangan", "syarat")
+    pelamar_txt = pick(flat, "jumlah_ms", "jumlah_pelamar", "jumlah_pelamar_ms", "pelamar_ms", "jumlah_peserta")
+    pelamar = number(pelamar_txt) if pelamar_txt else None
+    url = pick(flat, "url_detail", "detail_url", "link_formasi")
+    search_blob = " ".join((instansi, jabatan, lokasi, pendidikan, prodi, jenis, jenis_formasi, syarat)).strip()
+    # Do not retain each complete upstream row; that caused an 88 MB JSON snapshot.
+    return {"id":ident,"instansi":instansi,"jabatan":jabatan,"lokasi":lokasi,
+            "pendidikan":pendidikan,"prodi":prodi,"kuota":kuota,"jenis":jenis,
+            "jenis_formasi":jenis_formasi,"gaji_min":gaji_min,"gaji_max":gaji_max,
+            "syarat":syarat,"jumlah_pelamar":pelamar,"url":url,"search_blob":search_blob}
 
 def write_json_atomic(path: Path, obj: dict):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -76,42 +104,41 @@ def set_status(ok: bool, **extra):
     if STATUS.exists():
         try: previous = json.loads(STATUS.read_text(encoding="utf-8"))
         except Exception: pass
-    state = {
-        "ok": ok,
-        "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "count": previous.get("count", 0),
-        "sha256": previous.get("sha256", ""),
-        **extra,
-    }
+    state = {"ok":ok,"updated_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),
+             "count":previous.get("count",0),"size_bytes":OUT.stat().st_size if OUT.exists() else 0,
+             "sha256":previous.get("sha256",""),**extra}
     if ok and OUT.exists():
-        payload = OUT.read_bytes()
-        state["count"] = json.loads(payload).get("count", 0)
-        state["sha256"] = hashlib.sha256(payload).hexdigest()
-    write_json_atomic(STATUS, state)
+        payload=OUT.read_bytes()
+        state["count"]=json.loads(payload).get("records_count",0)
+        state["size_bytes"]=len(payload)
+        state["sha256"]=hashlib.sha256(payload).hexdigest()
+    write_json_atomic(STATUS,state)
 
 def main():
-    req = urllib.request.Request(URL, headers={
-        "User-Agent":"CPNS-Formasi-Feed/1.0 (+public data catalogue)",
-        "Accept":"application/json",
-        "Accept-Encoding":"gzip",
-    })
+    req=urllib.request.Request(URL,headers={"User-Agent":"CPNS-Formasi-Feed/1.1 (+public data catalogue)","Accept":"application/json","Accept-Encoding":"gzip"})
     try:
-        with urllib.request.urlopen(req, timeout=90) as response:
-            data = response.read(MAX_BYTES + 1)
-            if len(data) > MAX_BYTES:
-                raise ValueError(f"Feed melebihi batas aman {MAX_BYTES} byte")
-            if response.headers.get("Content-Encoding","").lower() == "gzip":
-                data = gzip.decompress(data)
-        raw = json.loads(data.decode("utf-8-sig"))
-        payload = normalize(raw)
-        write_json_atomic(OUT, payload)
-        set_status(True, message="Sinkronisasi berhasil", source_url=URL)
-        print(f"OK: {payload['count']} records")
+        with urllib.request.urlopen(req,timeout=90) as response:
+            data=response.read(MAX_BYTES+1)
+            if len(data)>MAX_BYTES: raise ValueError(f"Feed melebihi batas aman {MAX_BYTES} byte")
+            if response.headers.get("Content-Encoding","").lower()=="gzip": data=gzip.decompress(data)
+        raw=json.loads(data.decode("utf-8-sig"))
+        rows=find_rows(raw)
+        if not rows or len(rows)<5: raise ValueError("Struktur sumber tidak memuat minimal lima baris data yang dikenali")
+        records=[]; seen=set()
+        for item in rows:
+            if not isinstance(item,dict): continue
+            row=normalize_row(item)
+            if not (row["instansi"] or row["jabatan"] or row["pendidikan"]): continue
+            key=norm_key(row["id"] or "|".join((row["instansi"],row["jabatan"],row["lokasi"],row["pendidikan"],row["prodi"])))
+            if key and key not in seen: seen.add(key); records.append(row)
+        if len(records)<5: raise ValueError("Data terbaca tetapi kolom instansi/jabatan/pendidikan tidak dikenali")
+        payload={"source":"BKN/SSCASN public feed","fetched_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"records_count":len(records),"records":records}
+        write_json_atomic(OUT,payload)
+        set_status(True,message="Sinkronisasi berhasil",source_url=URL)
+        print(f"OK: {len(records)} records; {OUT.stat().st_size} bytes")
     except Exception as e:
-        set_status(False, message=str(e), source_url=URL, snapshot_preserved=OUT.exists())
-        print(f"ERROR: {e}", file=sys.stderr)
-        # Fail workflow so the red/green indicator reflects the actual source.
+        set_status(False,message=str(e),source_url=URL,snapshot_preserved=OUT.exists())
+        print(f"ERROR: {e}",file=sys.stderr)
         raise
 
-if __name__ == "__main__":
-    main()
+if __name__=="__main__": main()
