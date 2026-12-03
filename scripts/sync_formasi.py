@@ -95,7 +95,7 @@ def normalize_row(row: dict) -> dict:
     gaji_min = number(pick(flat, "penghasilan_min", "gaji_min", "gaji_minimal", "rentang_gaji_min"))
     gaji_max = number(pick(flat, "penghasilan_max", "gaji_max", "gaji_maksimal", "rentang_gaji_max"))
     syarat = pick(flat, "persyaratan", "persyaratan_khusus", "syarat_khusus", "keterangan", "syarat")
-    pelamar_txt = pick(flat, "jumlah_ms", "jumlah_pelamar", "jumlah_pelamar_ms", "pelamar_ms", "jumlah_peserta", "jumlah_pelamar_formasi", "total_pelamar", "total_pendaftar", "jumlah_pendaftar", "jumlah_pendaftar_formasi", "jumlah_peminat", "peminat", "pelamar", "pendaftar", "applicant_count", "applicants", "jumlahPelamar")
+    # Counts are optional in the public BKN feed; only expose row-level values when present.\n    pelamar_txt = pick(flat, "jumlah_ms", "jumlah_pelamar", "jumlah_pelamar_ms", "pelamar_ms", "jumlah_peserta", "jumlah_pelamar_formasi", "total_pelamar", "total_pendaftar", "jumlah_pendaftar", "jumlah_pendaftar_formasi", "jumlah_peminat", "peminat", "pelamar", "pendaftar", "applicant_count", "applicants", "jumlahPelamar")
     pelamar = number(pelamar_txt) if pelamar_txt else None
     url = pick(flat, "url_detail", "detail_url", "link_formasi")
     search_blob = " ".join((instansi, jabatan, lokasi, pendidikan, prodi, jenis, jenis_formasi, syarat)).strip()
