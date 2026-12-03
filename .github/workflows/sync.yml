@@ -8,7 +8,7 @@ on:
       - 'tests/**'
       - '.github/workflows/**'
   schedule:
-    - cron: "17 */4 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
