@@ -1,0 +1,277 @@
+{
+  "snapshot_at": "2026-12-08T09:30:00+07:00",
+  "snapshot_label": "Rekap BKN per 8 Desember 2026 pukul 09.30 WIB",
+  "source_name": "Publikasi BKN @bkngoidofficial, dirujuk DetikEdu dan Leslesan",
+  "source_url": "https://leslesan.id/info/jumlah-pelamar-cpns-2026-886583-per-8-desember",
+  "source_secondary_url": "https://www.detik.com/edu/detikpedia/d-8788322/pelamar-cpns-2026-tembus-886-ribu-kemenhut-dan-kemenimipas-terbanyak",
+  "totals": {
+    "applicants": 886583,
+    "submitted": 359451,
+    "agencies": 23
+  },
+  "items": [
+    {
+      "match": "Kementerian Kehutanan",
+      "applicants": 146865,
+      "submitted": 64802,
+      "aliases": [
+        "kementerian kehutanan",
+        "kemenhut"
+      ],
+      "domain": "kehutanan.go.id",
+      "abbr": "KEMENHUT"
+    },
+    {
+      "match": "Kementerian Imigrasi dan Pemasyarakatan",
+      "applicants": 114674,
+      "submitted": 48644,
+      "aliases": [
+        "kementerian imigrasi dan pemasyarakatan",
+        "kemenimipas"
+      ],
+      "domain": "kemenimipas.go.id",
+      "abbr": "IMIPAS"
+    },
+    {
+      "match": "Kementerian Hukum",
+      "applicants": 92694,
+      "submitted": 45923,
+      "aliases": [
+        "kementerian hukum",
+        "kemenkum"
+      ],
+      "domain": "kemenkum.go.id",
+      "abbr": "KEMENKUM"
+    },
+    {
+      "match": "Kementerian Hak Asasi Manusia",
+      "applicants": 73630,
+      "submitted": 36008,
+      "aliases": [
+        "kementerian hak asasi manusia",
+        "kemenham"
+      ],
+      "domain": "kemenham.go.id",
+      "abbr": "HAM"
+    },
+    {
+      "match": "Badan Pusat Statistik",
+      "applicants": 59562,
+      "submitted": 24457,
+      "aliases": [
+        "badan pusat statistik",
+        "bps"
+      ],
+      "domain": "bps.go.id",
+      "abbr": "BPS"
+    },
+    {
+      "match": "Kementerian Pertanian",
+      "applicants": 47054,
+      "submitted": 20119,
+      "aliases": [
+        "kementerian pertanian",
+        "kementan"
+      ],
+      "domain": "pertanian.go.id",
+      "abbr": "KEMENTAN"
+    },
+    {
+      "match": "Mahkamah Agung RI",
+      "applicants": 41532,
+      "submitted": 7781,
+      "aliases": [
+        "mahkamah agung",
+        "mahkamah agung ri"
+      ],
+      "domain": "mahkamahagung.go.id",
+      "abbr": "MA"
+    },
+    {
+      "match": "Badan Pengawasan Keuangan dan Pembangunan",
+      "applicants": 41156,
+      "submitted": 18834,
+      "aliases": [
+        "badan pengawasan keuangan dan pembangunan",
+        "bpkp"
+      ],
+      "domain": "bpkp.go.id",
+      "abbr": "BPKP"
+    },
+    {
+      "match": "Kementerian Pendidikan Dasar dan Menengah",
+      "applicants": 37433,
+      "submitted": 9649,
+      "aliases": [
+        "kementerian pendidikan dasar dan menengah",
+        "kemendikdasmen"
+      ],
+      "domain": "kemendikdasmen.go.id",
+      "abbr": "DIKDASMEN"
+    },
+    {
+      "match": "Kementerian Koperasi",
+      "applicants": 34138,
+      "submitted": 16193,
+      "aliases": [
+        "kementerian koperasi",
+        "kemenkop"
+      ],
+      "domain": "kop.go.id",
+      "abbr": "KOP"
+    },
+    {
+      "match": "Badan Gizi Nasional",
+      "applicants": 33413,
+      "submitted": 11234,
+      "aliases": [
+        "badan gizi nasional",
+        "bgn"
+      ],
+      "domain": "bgn.go.id",
+      "abbr": "BGN"
+    },
+    {
+      "match": "Badan Pemeriksa Keuangan",
+      "applicants": 31255,
+      "submitted": 11451,
+      "aliases": [
+        "badan pemeriksa keuangan",
+        "bpk"
+      ],
+      "domain": "bpk.go.id",
+      "abbr": "BPK"
+    },
+    {
+      "match": "Kementerian Kelautan dan Perikanan",
+      "applicants": 25172,
+      "submitted": 11084,
+      "aliases": [
+        "kementerian kelautan dan perikanan",
+        "kkp"
+      ],
+      "domain": "kkp.go.id",
+      "abbr": "KKP"
+    },
+    {
+      "match": "Kementerian Kesehatan",
+      "applicants": 20608,
+      "submitted": 7843,
+      "aliases": [
+        "kementerian kesehatan",
+        "kemenkes"
+      ],
+      "domain": "kemkes.go.id",
+      "abbr": "KEMKES"
+    },
+    {
+      "match": "Kementerian Keuangan",
+      "applicants": 19279,
+      "submitted": 8350,
+      "aliases": [
+        "kementerian keuangan",
+        "kemenkeu"
+      ],
+      "domain": "kemenkeu.go.id",
+      "abbr": "KEMKEU"
+    },
+    {
+      "match": "Badan Siber dan Sandi Negara",
+      "applicants": 18192,
+      "submitted": 2352,
+      "aliases": [
+        "badan siber dan sandi negara",
+        "bssn"
+      ],
+      "domain": "bssn.go.id",
+      "abbr": "BSSN"
+    },
+    {
+      "match": "Kementerian Agama",
+      "applicants": 15234,
+      "submitted": 6748,
+      "aliases": [
+        "kementerian agama",
+        "kemenag"
+      ],
+      "domain": "kemenag.go.id",
+      "abbr": "KEMAG"
+    },
+    {
+      "match": "Kepolisian Negara Republik Indonesia",
+      "applicants": 10646,
+      "submitted": 2760,
+      "aliases": [
+        "kepolisian negara",
+        "kepolisian republik indonesia",
+        "polri"
+      ],
+      "domain": "polri.go.id",
+      "abbr": "POLRI"
+    },
+    {
+      "match": "Kementerian Kependudukan dan Pembangunan Keluarga/BKKBN",
+      "applicants": 8549,
+      "submitted": 2745,
+      "aliases": [
+        "kementerian kependudukan dan pembangunan keluarga",
+        "bkkbn",
+        "kemendukbangga"
+      ],
+      "domain": "kemendukbangga.go.id",
+      "abbr": "BKKBN"
+    },
+    {
+      "match": "Kementerian Pendidikan Tinggi, Sains, dan Teknologi",
+      "applicants": 4698,
+      "submitted": 573,
+      "aliases": [
+        "kementerian pendidikan tinggi sains dan teknologi",
+        "kemdiktisaintek"
+      ],
+      "domain": "kemdiktisaintek.go.id",
+      "abbr": "KEMDIKTISAINTEK"
+    },
+    {
+      "match": "Kejaksaan Republik Indonesia",
+      "applicants": 4211,
+      "submitted": 736,
+      "aliases": [
+        "kejaksaan republik indonesia",
+        "kejaksaan agung",
+        "kejaksaan ri"
+      ],
+      "domain": "kejaksaan.go.id",
+      "abbr": "KEJAKSAAN"
+    },
+    {
+      "match": "Badan Intelijen Negara",
+      "applicants": 3555,
+      "submitted": 399,
+      "aliases": [
+        "badan intelijen negara",
+        "bin"
+      ],
+      "domain": "bin.go.id",
+      "abbr": "BIN"
+    },
+    {
+      "match": "Kementerian Luar Negeri",
+      "applicants": 3033,
+      "submitted": 766,
+      "aliases": [
+        "kementerian luar negeri",
+        "kemlu"
+      ],
+      "domain": "kemlu.go.id",
+      "abbr": "KEMLU"
+    }
+  ],
+  "notes": [
+    "Pelamar berarti orang yang telah memilih formasi di SSCASN; belum tentu sudah menekan Akhiri Pendaftaran.",
+    "Submit berarti pendaftar yang telah menyelesaikan pengiriman lamaran.",
+    "Angka merupakan rekap tingkat instansi, bukan jumlah pelamar per jabatan atau per lokasi.",
+    "Kuota per instansi dihitung terpisah dari snapshot feed formasi SSCASN; nilai agregat tidak menggantikan kuota per jabatan.",
+    "Workflow memeriksa publikasi baru setiap hari. Jika tidak ada rilis baru yang dapat diverifikasi, snapshot terakhir dipertahankan."
+  ]
+}
