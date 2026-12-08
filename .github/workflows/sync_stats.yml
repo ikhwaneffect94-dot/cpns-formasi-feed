@@ -1,0 +1,46 @@
+name: Daily BKN Applicant Ranking Check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/sync_stats.py'
+      - 'tests/test_sync_stats.py'
+      - 'data/instansi_stats.json'
+      - '.github/workflows/sync_stats.yml'
+  schedule:
+    # 06:30 WIB (23:30 UTC) every day.
+    - cron: '30 23 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-bkn-applicant-stats
+  cancel-in-progress: false
+
+jobs:
+  update-ranking:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate statistics parser
+        run: python -m unittest discover -s tests -p 'test_sync_stats.py' -v
+      - name: Check for a newer published BKN snapshot
+        run: python scripts/sync_stats.py
+      - name: Commit updated snapshot/status if changed
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/instansi_stats.json data/instansi_stats_status.json
+          if git diff --cached --quiet; then
+            echo 'No change to commit.'
+          else
+            git commit -m 'chore: daily check BKN applicant ranking'
+            git push
+          fi
