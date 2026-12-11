@@ -1,5 +1,5 @@
 import json, unittest
-from scripts.sync_stats import TableParser, parse_date, parse_candidate, ROOT
+from scripts.sync_stats import TableParser, parse_date, parse_candidate, allowed_publisher, ROOT
 
 class StatsTests(unittest.TestCase):
     def test_table_parser_reads_rows(self):
@@ -9,6 +9,10 @@ class StatsTests(unittest.TestCase):
     def test_parse_report_timestamp(self):
         d=parse_date('Update jumlah pelamar, data per 8 Desember 2026 pukul 09.30 WIB')
         self.assertEqual(d.isoformat(),'2026-12-08T09:30:00+07:00')
+    def test_allowed_publisher_checks_hostname_boundary(self):
+        self.assertTrue(allowed_publisher("https://www.katadata.co.id/test"))
+        self.assertFalse(allowed_publisher("https://katadata.co.id.fake.example/test"))
+        self.assertFalse(allowed_publisher("https://unknown.example/test"))
     def test_requires_timestamp(self):
         self.assertIsNone(parse_date('Data CPNS 2026 terbaru'))
     def test_complete_snapshot_must_match_totals(self):

@@ -16,8 +16,17 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 SNAP = DATA / "instansi_stats.json"
 STATUS = DATA / "instansi_stats_status.json"
-RSS_URL = "https://news.google.com/rss/search?q=" + urllib.parse.quote("CPNS 2026 jumlah pelamar submit per instansi BKN") + "&hl=id&gl=ID&ceid=ID:id"
-ALLOWED = ("leslesan.id", "detik.com", "janalokajournal.id", "okezone.com", "cnbcindonesia.com", "eduinsights.id", "ayojakarta.com")
+RSS_QUERIES = (
+    "CPNS 2026 jumlah pelamar submit per instansi BKN",
+    '"Update jumlah pelamar CPNS 2026" BKN',
+    "statistik pelamar submit instansi CPNS BKN terbaru",
+)
+ALLOWED = ("leslesan.id", "detik.com", "janalokajournal.id", "okezone.com", "cnbcindonesia.com", "eduinsights.id", "ayojakarta.com", "katadata.co.id", "antaranews.com", "kompas.com", "tempo.co", "cnnindonesia.com", "suara.com", "liputan6.com", "jawapos.com", "tribunnews.com", "rri.co.id", "bewara.co.id", "seputarasn.com")
+
+def allowed_publisher(url: str) -> bool:
+    host = (urllib.parse.urlsplit(url).hostname or "").lower().rstrip(".")
+    return any(host == domain or host.endswith("." + domain) for domain in ALLOWED)
+
 MONTHS = {"januari":1,"februari":2,"maret":3,"april":4,"mei":5,"juni":6,"juli":7,"agustus":8,"september":9,"oktober":10,"november":11,"desember":12}
 
 class TableParser(HTMLParser):
@@ -109,29 +118,42 @@ def main():
     current=json.loads(SNAP.read_text(encoding="utf-8")) if SNAP.exists() else {"snapshot_at":"1970-01-01T00:00:00+00:00","items":[]}
     current_date=datetime.fromisoformat(current["snapshot_at"])
     checked=datetime.now(timezone.utc).isoformat()
-    status={"ok":True,"last_checked_at":checked,"snapshot_at":current.get("snapshot_at"),"message":"Belum ditemukan rilis statistik yang lebih baru dan lolos validasi; snapshot sebelumnya dipertahankan.","source_url":current.get("source_url","")}
+    status={"ok":True,"last_checked_at":checked,"snapshot_at":current.get("snapshot_at"),"check_interval_hours":12,"schedule_wib":"07:15 dan 19:15 WIB","message":"Belum ditemukan rilis statistik yang lebih baru dan lolos validasi; snapshot sebelumnya dipertahankan.","source_url":current.get("source_url","")}
     try:
-        rss,_=get(RSS_URL,timeout=15); root=ET.fromstring(rss); candidates=[]
-        for item in root.findall(".//item")[:15]:
-            link=(item.findtext("link") or "").strip()
-            if link: candidates.append(link)
+        candidates=[]
+        seen_links=set()
+        feed_errors=[]
+        for query in RSS_QUERIES:
+            rss_url="https://news.google.com/rss/search?q="+urllib.parse.quote(query)+"&hl=id&gl=ID&ceid=ID:id"
+            try:
+                rss,_=get(rss_url,timeout=15)
+                root=ET.fromstring(rss)
+                for item in root.findall(".//item")[:25]:
+                    link=(item.findtext("link") or "").strip()
+                    if link and link not in seen_links:
+                        candidates.append(link)
+                        seen_links.add(link)
+            except Exception as exc:
+                feed_errors.append(str(exc)[:120])
+        if not candidates and len(feed_errors)==len(RSS_QUERIES):
+            raise RuntimeError("Seluruh pencarian RSS gagal: "+"; ".join(feed_errors[:3]))
         best=None
-        for link in candidates:
+        for link in candidates[:60]:
             try:
                 html,final=get(link,timeout=18)
-                if not any(domain in final.lower() for domain in ALLOWED): continue
+                if not allowed_publisher(final): continue
                 parsed=parse_candidate(html,final,current)
                 if parsed and parsed["report_date"]>current_date and (best is None or parsed["report_date"]>best["report_date"]): best=parsed
             except Exception: continue
         if best:
             dt=best["report_date"]
-            snapshot={"snapshot_at":dt.isoformat(),"snapshot_label":dt.strftime("Rekap BKN per %d %B %Y pukul %H.%M WIB"),"source_name":"Publikasi media yang merujuk rekap BKN","source_url":best["source_url"],"totals":{"applicants":best["total_a"],"submitted":best["total_s"],"agencies":len(best["items"])},"items":best["items"],"notes":["Pelamar = orang yang telah memilih formasi; belum tentu submit.","Submit = pendaftar yang telah menyelesaikan pengiriman lamaran.","Rekap adalah tingkat instansi, bukan jabatan atau lokasi.","Pembaruan diterima hanya jika tanggal, tabel instansi, dan jumlah agregat lolos validasi."]}
+            snapshot={"snapshot_at":dt.isoformat(),"snapshot_label":dt.strftime("Rekap BKN per %d %B %Y pukul %H.%M WIB"),"source_name":"Publikasi media yang merujuk rekap BKN ("+(urllib.parse.urlsplit(best["source_url"]).hostname or "sumber publik")+")","source_url":best["source_url"],"totals":{"applicants":best["total_a"],"submitted":best["total_s"],"agencies":len(best["items"])},"items":best["items"],"notes":["Pelamar = orang yang telah memilih formasi; belum tentu submit.","Submit = pendaftar yang telah menyelesaikan pengiriman lamaran.","Rekap adalah tingkat instansi, bukan jabatan atau lokasi.","Pembaruan diterima hanya jika tanggal, tabel instansi, dan jumlah agregat lolos validasi."]}
             SNAP.write_text(json.dumps(snapshot,ensure_ascii=False,indent=2),encoding="utf-8")
-            status={"ok":True,"last_checked_at":checked,"snapshot_at":dt.isoformat(),"message":"Snapshot statistik baru berhasil diperbarui dari laporan yang mencantumkan rekap BKN.","source_url":best["source_url"]}
+            status={"ok":True,"last_checked_at":checked,"snapshot_at":dt.isoformat(),"check_interval_hours":12,"schedule_wib":"07:15 dan 19:15 WIB","message":"Snapshot statistik baru berhasil diperbarui dari laporan yang mencantumkan rekap BKN.","source_url":best["source_url"]}
         else:
-            status["message"]="Pemeriksaan harian selesai; belum ada publikasi yang lebih baru dan lolos validasi lengkap."
+            status["message"]="Pemindaian 12 jam selesai; belum ada publikasi yang lebih baru dan lolos validasi lengkap. Snapshot terakhir dipertahankan."
     except Exception as exc:
-        status={"ok":False,"last_checked_at":checked,"snapshot_at":current.get("snapshot_at"),"message":"Pemeriksaan harian gagal; snapshot sebelumnya dipertahankan. "+str(exc)[:250],"source_url":current.get("source_url","")}
+        status={"ok":False,"last_checked_at":checked,"snapshot_at":current.get("snapshot_at"),"check_interval_hours":12,"schedule_wib":"07:15 dan 19:15 WIB","message":"Pemindaian 12 jam gagal; snapshot sebelumnya dipertahankan. "+str(exc)[:250],"source_url":current.get("source_url","")}
     STATUS.write_text(json.dumps(status,ensure_ascii=False,indent=2),encoding="utf-8")
     print(status["message"])
 

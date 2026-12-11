@@ -12,3 +12,11 @@ Public-data synchronizer for the CAT CPNS formasi finder.
 This project consumes a public feed that is not documented with a stability guarantee by BKN. Workflow success and data freshness are shown in `data/status.json`. The workflow preserves the previous snapshot if source retrieval or parsing fails.
 
 See `docs/SETUP.md` for deployment notes.
+
+
+## Statistik pelamar dan submit BKN
+
+- Pemeriksaan publikasi dilakukan dua kali sehari melalui GitHub Actions: 07:15 dan 19:15 WIB.
+- Pemeriksaan mencari beberapa variasi query RSS dan memeriksa laporan dari daftar domain penerbit yang diizinkan.
+- Snapshot hanya berubah apabila tanggal rekap, minimal 20 baris instansi, angka pelamar/submit, dan total agregat lolos validasi.
+- Jika BKN belum menerbitkan rekap baru, angka lama tetap dipakai dan waktu pemeriksaan terakhir diperbarui di `data/instansi_stats_status.json`. Jadi tanggal snapshot publikasi dapat tetap lebih lama daripada waktu pemeriksaan otomatis.
