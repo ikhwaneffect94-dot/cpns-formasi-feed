@@ -1,7 +1,9 @@
 {
   "ok": true,
-  "last_checked_at": "2026-12-11T12:11:37.812900+00:00",
+  "last_checked_at": "2026-12-11T13:59:26.116634+00:00",
   "snapshot_at": "2026-12-08T09:30:00+07:00",
-  "message": "Pemeriksaan harian selesai; belum ada publikasi yang lebih baru dan lolos validasi lengkap.",
+  "check_interval_hours": 12,
+  "schedule_wib": "07:15 dan 19:15 WIB",
+  "message": "Pemindaian 12 jam selesai; belum ada publikasi yang lebih baru dan lolos validasi lengkap. Snapshot terakhir dipertahankan.",
   "source_url": "https://leslesan.id/info/jumlah-pelamar-cpns-2026-886583-per-8-desember"
 }
