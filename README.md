@@ -20,3 +20,11 @@ See `docs/SETUP.md` for deployment notes.
 - Pemeriksaan mencari beberapa variasi query RSS dan memeriksa laporan dari daftar domain penerbit yang diizinkan.
 - Snapshot hanya berubah apabila tanggal rekap, minimal 20 baris instansi, angka pelamar/submit, dan total agregat lolos validasi.
 - Jika BKN belum menerbitkan rekap baru, angka lama tetap dipakai dan waktu pemeriksaan terakhir diperbarui di `data/instansi_stats_status.json`. Jadi tanggal snapshot publikasi dapat tetap lebih lama daripada waktu pemeriksaan otomatis.
+
+
+## Statistik pelamar BKN — pemindaian otomatis 12 jam
+
+- Pemeriksaan dilakukan pukul 07:15 dan 19:15 WIB (08:15 dan 20:15 WITA).
+- Pemindai mendukung tabel HTML dan artikel berbentuk heading per instansi dengan label Pelamar/Submit.
+- Snapshot hanya diterima bila seluruh 23 instansi berhasil dibaca; data lama tetap digunakan jika validasi gagal.
+- Website mengambil snapshot dari GitHub dan memeriksa pembaruan cache setiap 15 menit setelah patch V51 dipasang.

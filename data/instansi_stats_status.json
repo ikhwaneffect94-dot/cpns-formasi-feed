@@ -1,9 +1,17 @@
 {
   "ok": true,
-  "last_checked_at": "2026-12-15T19:29:22.795568+00:00",
-  "snapshot_at": "2026-12-08T09:30:00+07:00",
+  "last_checked_at": "2026-12-16T11:04:00+00:00",
+  "snapshot_at": "2026-12-15T15:00:00+07:00",
   "check_interval_hours": 12,
   "schedule_wib": "07:15 dan 19:15 WIB",
-  "message": "Pemindaian 12 jam selesai; belum ada publikasi yang lebih baru dan lolos validasi lengkap. Snapshot terakhir dipertahankan.",
-  "source_url": "https://leslesan.id/info/jumlah-pelamar-cpns-2026-886583-per-8-desember"
+  "schedule_wita": "08:15 dan 20:15 WITA",
+  "message": "Snapshot BKN terbaru per 15 Desember 2026 pukul 15.00 WIB diverifikasi terhadap rincian 23 instansi; jumlah agregat tepat sama dengan jumlah per instansi.",
+  "source_url": "https://www.detik.com/sulsel/berita/d-8799652/update-rincian-pelamar-cpns-2026-cek-jumlah-pendaftar-tiap-instansi",
+  "source_published_at": "2026-12-15T19:26:00+07:00",
+  "validation": {
+    "agencies": 23,
+    "applicants": 1653481,
+    "submitted": 861931,
+    "aggregates_match": true
+  }
 }

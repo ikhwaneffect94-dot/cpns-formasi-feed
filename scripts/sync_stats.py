@@ -65,7 +65,7 @@ def number(value):
     return int(digits) if digits else None
 
 def parse_date(text):
-    m=re.search(r"(?:data\s*)?(?:per|hingga)\s+(\d{1,2})\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+(20\d{2})(?:\s+pukul\s+(\d{1,2})[.:](\d{2}))?\s*wib",text,re.I)
+    m=re.search(r"(?:data\s*)?(?:per|hingga)\s+(?:(?:senin|selasa|rabu|kamis|jumat|jum\s*at|sabtu|minggu)\s*,?\s*)?(?:tanggal\s+)?(\d{1,2})\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+(20\d{2})(?:\s+pukul\s+(\d{1,2})[.:](\d{2}))?\s*wib",text,re.I)
     if not m: return None
     from datetime import timedelta
     day,month,year,hour,minute=m.groups()
@@ -100,17 +100,74 @@ def table_records(html, snapshot):
         records[key]={"match":meta["match"],"aliases":meta.get("aliases",[meta["match"]]),"domain":meta.get("domain",""),"abbr":meta.get("abbr",""),"applicants":nums[0],"submitted":nums[1]}
     return list(records.values())
 
+def text_records(article_text, snapshot):
+    """Parse repeated agency heading + Pelamar/Submit blocks in news article pages."""
+    flat = norm(article_text)
+    items = snapshot.get("items", [])
+    aliases = []
+    heading_positions = []
+    for idx, item in enumerate(items):
+        names = [item.get("match", "")] + item.get("aliases", [])
+        names = sorted({norm(n) for n in names if n}, key=len, reverse=True)
+        aliases.append((item, names))
+        found = set()
+        for name in names:
+            if not name:
+                continue
+            for match in re.finditer(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", flat):
+                found.add(match.start())
+        for pos in found:
+            heading_positions.append((pos, idx))
+    heading_positions.sort()
+
+    records = {}
+    for idx, (item, names) in enumerate(aliases):
+        candidates = [pos for pos, owner in heading_positions if owner == idx]
+        chosen = None
+        for pos in reversed(candidates):
+            section = flat[pos:pos + 900]
+            pelamar = re.search(r"\bpelamar\s+(?:sebanyak\s+)?([0-9][0-9\s.,]*)", section)
+            submit = re.search(r"\bsubmit\s+(?:sebanyak\s+)?([0-9][0-9\s.,]*)", section)
+            if not pelamar or not submit:
+                continue
+            applicants = number(pelamar.group(1))
+            submitted = number(submit.group(1))
+            if applicants is not None and submitted is not None and 0 <= submitted <= applicants:
+                chosen = {
+                    "match": item["match"],
+                    "aliases": item.get("aliases", [item["match"]]),
+                    "domain": item.get("domain", ""),
+                    "abbr": item.get("abbr", ""),
+                    "applicants": applicants,
+                    "submitted": submitted
+                }
+                break
+        if chosen:
+            records[item["match"]] = chosen
+    return [records[item["match"]] for item in items if item["match"] in records]
+
+
 def parse_candidate(html, url, current):
     tp=TextParser(); tp.feed(html); text=" ".join(tp.parts); low=text.lower()
     if "bkn" not in low and "badan kepegawaian negara" not in low: return None
     report_date=parse_date(text)
     if not report_date: return None
     items=table_records(html,current)
-    if len(items)<20: return None
+    expected=len(current.get("items",[]))
+    if len(items)<expected:
+        items=text_records(text,current)
+    if len(items)!=expected: return None
     total_a=sum(x["applicants"] for x in items); total_s=sum(x["submitted"] for x in items)
     digits=re.sub(r"[^0-9]","",text)
     if str(total_a) not in digits or str(total_s) not in digits: return None
     if total_a<10000 or total_s<1000 or total_s>total_a: return None
+    # Require a complete agency roster and validate visible totals when the publisher includes them.
+    if len(items)!=len(current.get("items",[])): return None
+    numeric_tokens={number(x) for x in re.findall(r"[0-9][0-9.,]*", text)}
+    visible_totals={total_a,total_s}.issubset(numeric_tokens)
+    # The sums are calculated from every instansi row. If the publisher prints both aggregate figures,
+    # they must appear verbatim as numeric tokens; otherwise the complete 23-row sum is used.
+    if visible_totals and (sum(x["applicants"] for x in items)!=total_a or sum(x["submitted"] for x in items)!=total_s): return None
     return {"report_date":report_date,"items":items,"total_a":total_a,"total_s":total_s,"source_url":url}
 
 def main():

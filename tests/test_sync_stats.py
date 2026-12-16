@@ -1,5 +1,5 @@
 import json, unittest
-from scripts.sync_stats import TableParser, parse_date, parse_candidate, allowed_publisher, ROOT
+from scripts.sync_stats import TableParser, parse_date, parse_candidate, allowed_publisher, text_records, ROOT
 
 class StatsTests(unittest.TestCase):
     def test_table_parser_reads_rows(self):
@@ -7,12 +7,23 @@ class StatsTests(unittest.TestCase):
         p=TableParser(); p.feed(html)
         self.assertEqual(p.rows[1],['1','Kementerian Kehutanan','146.865','64.802'])
     def test_parse_report_timestamp(self):
-        d=parse_date('Update jumlah pelamar, data per 8 Desember 2026 pukul 09.30 WIB')
-        self.assertEqual(d.isoformat(),'2026-12-08T09:30:00+07:00')
+        d=parse_date('Data BKN per Selasa, 15 Desember 2026 pukul 15.00 WIB')
+        self.assertEqual(d.isoformat(),'2026-12-15T15:00:00+07:00')
     def test_allowed_publisher_checks_hostname_boundary(self):
         self.assertTrue(allowed_publisher("https://www.katadata.co.id/test"))
         self.assertFalse(allowed_publisher("https://katadata.co.id.fake.example/test"))
         self.assertFalse(allowed_publisher("https://unknown.example/test"))
+
+    def test_parse_detik_heading_blocks(self):
+        data=json.loads((ROOT/'data/instansi_stats.json').read_text(encoding='utf-8'))
+        parts=['Rekapitulasi BKN per Selasa, 15 Desember 2026 pukul 15.00 WIB']
+        for item in data['items']:
+            parts.append(item['match']+' Kuota: 100 Formasi: 10 Pelamar: {:,} Submit: {:,}'.format(item['applicants'],item['submitted']).replace(',','.'))
+        parsed=text_records(' '.join(parts),data)
+        self.assertEqual(len(parsed),23)
+        self.assertEqual(sum(x['applicants'] for x in parsed),1653481)
+        self.assertEqual(sum(x['submitted'] for x in parsed),861931)
+
     def test_requires_timestamp(self):
         self.assertIsNone(parse_date('Data CPNS 2026 terbaru'))
     def test_complete_snapshot_must_match_totals(self):
