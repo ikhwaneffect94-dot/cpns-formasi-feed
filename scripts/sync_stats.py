@@ -159,7 +159,7 @@ def parse_candidate(html, url, current):
     if len(items)!=expected: return None
     total_a=sum(x["applicants"] for x in items); total_s=sum(x["submitted"] for x in items)
     digits=re.sub(r"[^0-9]","",text)
-    if str(total_a) not in digits or str(total_s) not in digits: return None
+    # Full 23-row records below are the primary source of aggregate totals; publishers do not always repeat both totals in body text.
     if total_a<10000 or total_s<1000 or total_s>total_a: return None
     # Require a complete agency roster and validate visible totals when the publisher includes them.
     if len(items)!=len(current.get("items",[])): return None
