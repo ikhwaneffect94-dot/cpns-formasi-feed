@@ -1,9 +1,9 @@
 {
-  "ok": true,
-  "last_checked_at": "2026-12-19T05:00:30.696865+00:00",
+  "ok": false,
+  "last_checked_at": "2026-12-19T16:57:44.289790+00:00",
   "snapshot_at": "2026-12-15T15:00:00+07:00",
   "check_interval_hours": 12,
   "schedule_wib": "07:15 dan 19:15 WIB",
-  "message": "Pemindaian 12 jam selesai; belum ada publikasi yang lebih baru dan lolos validasi lengkap. Snapshot terakhir dipertahankan.",
+  "message": "Pemindaian 12 jam gagal; snapshot sebelumnya dipertahankan. Seluruh pencarian RSS gagal: HTTP Error 503: Service Unavailable; HTTP Error 503: Service Unavailable; HTTP Error 503: Service Unavailable",
   "source_url": "https://www.detik.com/sulsel/berita/d-8799652/update-rincian-pelamar-cpns-2026-cek-jumlah-pendaftar-tiap-instansi"
 }
